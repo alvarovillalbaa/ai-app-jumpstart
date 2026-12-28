@@ -27,7 +27,7 @@
     "@streamdown/math": "^1.0.2",
     "@streamdown/mermaid": "^1.0.2",
     "@tailwindcss/postcss": "^4.3.0",
-    "@vercel/connect": "^2.1.0",
+    "@vercel/connect": "2.8.0",
     "ai": "^7.0.93",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -52,13 +52,14 @@
     "@types/node": "^26.5.1",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vercel": "^69.10.0"
   },
   "engines": {
     "node": "24.x"
   },
   "overrides": {
+    "undici@8.9.0": "8.14.1",
     "tar": "^7.5.21"
   }
 }
