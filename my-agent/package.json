@@ -24,41 +24,42 @@
     "@shikijs/engine-oniguruma": "^4.4.3",
     "@streamdown/cjk": "^1.0.3",
     "@streamdown/code": "^1.1.1",
-    "@streamdown/math": "^1.0.2",
-    "@streamdown/mermaid": "^1.0.2",
-    "@tailwindcss/postcss": "^4.3.0",
-    "@vercel/connect": "^2.1.0",
+    "@streamdown/math": "^1.1.0",
+    "@streamdown/mermaid": "^2.0.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vercel/connect": "2.8.0",
     "ai": "^7.0.93",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "eve": "^0.54.5",
-    "just-bash": "^3.4.2",
+    "just-bash": "^3.6.5",
     "lucide-react": "^1.16.0",
     "motion": "^13.4.4",
-    "nanoid": "^5.1.11",
-    "next": "^16.3.6",
+    "nanoid": "^5.1.16",
+    "next": "^16.4.5",
     "radix-ui": "^1.4.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "shiki": "^4.4.3",
-    "streamdown": "^2.5.0",
+    "streamdown": "^2.8.4",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "use-stick-to-bottom": "^1.1.4",
-    "zod": "^4.5.4"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/node": "^26.5.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
-    "typescript": "^7.0.2",
-    "vercel": "^59.17.0"
+    "typescript": "^7.1.2",
+    "vercel": "^69.10.0"
   },
   "engines": {
     "node": "24.x"
   },
   "overrides": {
+    "undici@8.9.0": "8.14.1",
     "tar": "^7.5.21"
   }
 }

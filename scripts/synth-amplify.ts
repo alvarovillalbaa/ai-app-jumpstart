@@ -1,5 +1,5 @@
 import { App } from "aws-cdk-lib";
-import type { DeployManifest } from "@aws-amplify/hosting";
+import type { DeployManifest } from "@aws-blocks/hosting/constructs";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { amplifyConfig } from "../lib/deploy/amplify-config";
