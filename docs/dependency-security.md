@@ -15,10 +15,16 @@ The proposed AWS CDK pin bundles `brace-expansion@5.1.4`, outside the ranges
 tracked by the existing exception. The historical exception applies only to
 the exact earlier AWS CDK and bundled dependency pair.
 
-The root and local workflow package now use the same PostgreSQL Workflow
-version. Require the existing PostgreSQL, workflow container, and provider
-checks before merging. A lockfile audit establishes the resolved package
-versions. Runtime compatibility and deployment acceptance need separate evidence.
+The OpenNext adapter is pinned to 4.3.1, which declares compatibility with
+Next.js 16.5.2 and later in the 16.x line. The first Amplify build used OpenNext
+4.1.6 and failed to bundle Next.js image optimization. Recheck the hosted
+Amplify build on the updated lockfile.
+
+The published PostgreSQL Workflow 5.9.0 package adds migrations `0023`
+through `0038`. The existing account export and inventory tests rejected its
+schema, and the workflow container test failed. Keep the existing schema
+checks in place. Review the upstream migration and the account lifecycle
+contracts before merging or applying any migrations.
 
 ## Historical bundled exception
 
