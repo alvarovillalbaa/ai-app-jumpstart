@@ -2,6 +2,26 @@
 
 `npm run check:dependencies` runs `npm audit --audit-level=high`. The gate permits moderate and low advisories under that threshold and fails on unexpected high or critical advisories.
 
+## 2026-12-28 remediation candidate
+
+The root audit fell from four critical and 30 high-severity package findings
+to seven high-severity findings on the proposed lockfile. The remaining seven
+trace to the AWS Amplify hosting dependency chain, which still resolves Zod
+3.x. The patched Zod release is 4.6.6 or later. Amplify's current registry
+releases include exact or major-version Zod 3 constraints. The candidate
+retains those constraints, and the audit remains red.
+
+The proposed AWS CDK pin bundles `brace-expansion@5.1.4`, outside the ranges
+tracked by the existing exception. The historical exception applies only to
+the exact earlier AWS CDK and bundled dependency pair.
+
+The root and local workflow package now use the same PostgreSQL Workflow
+version. Require the existing PostgreSQL, workflow container, and provider
+checks before merging. A lockfile audit establishes the resolved package
+versions. Runtime compatibility and deployment acceptance need separate evidence.
+
+## Historical bundled exception
+
 One exact exception is tracked for `brace-expansion@5.0.9` bundled inside the dev-only `aws-cdk-lib@2.271.0` dependency. The current audit identifies three advisories for that bundled copy: [GHSA-q2hr-2g5m-vwhr](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr), [GHSA-qhr7-859c-m2p7](https://github.com/advisories/GHSA-qhr7-859c-m2p7) and [GHSA-6j4f-fj2g-mc7p](https://github.com/advisories/GHSA-6j4f-fj2g-mc7p). The gate accepts them only at the exact lockfile path, package versions and advisory set. AWS CDK documents that consumer overrides cannot replace dependencies bundled inside `aws-cdk-lib`; the fix must arrive in an upstream package bundle ([AWS CDK issue](https://github.com/aws/aws-cdk/issues/38496)). On 2026-10-02, `npm audit` still reported this single high-severity finding and `npm audit --omit=dev` found zero production vulnerabilities. The npm registry still lists [aws-cdk-lib 2.272.0](https://registry.npmjs.org/aws-cdk-lib/-/aws-cdk-lib-2.272.0.tgz) as its latest release; direct inspection of that package confirmed it still bundles `brace-expansion@5.0.9`, so no upstream fix is available yet.
 
 The 2026-10-02 npm audit found no additional advisories. The lockfile resolves `dompurify@3.4.16`, the patched version, under the existing Mermaid dependency range.
