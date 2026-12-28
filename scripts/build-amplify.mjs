@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { nextjsAdapter } from "@aws-amplify/hosting/adapters";
+import { nextjsAdapter } from "@aws-blocks/hosting/adapters";
 
 for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
   if (existsSync(name)) throw new Error("Use a build checkout without private environment files.");

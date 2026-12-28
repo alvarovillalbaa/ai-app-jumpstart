@@ -1,4 +1,4 @@
-import { AmplifyHostingConstruct, type DeployManifest } from "@aws-amplify/hosting";
+import { HostingConstruct, type DeployManifest } from "@aws-blocks/hosting/constructs";
 import { CfnOutput, Duration, SecretValue, Stack, type StackProps } from "aws-cdk-lib";
 import { CfnRestApi } from "aws-cdk-lib/aws-apigateway";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
@@ -29,7 +29,7 @@ export class JumpstartAmplifyStack extends Stack {
       referrerPolicy: { referrerPolicy: HeadersReferrerPolicy.NO_REFERRER, override: false },
       strictTransportSecurity: { accessControlMaxAge: Duration.days(365), includeSubdomains: false, override: false },
     } });
-    const hosting = new AmplifyHostingConstruct(this, "Hosting", {
+    const hosting = new HostingConstruct(this, "Hosting", {
       manifest, domain: { domainName: new URL(config.appOrigin).hostname,
         certificate: Certificate.fromCertificateArn(this, "Certificate", config.certificateArn) },
       cdn: { responseHeadersPolicy: headers, ssrDefaultTtl: Duration.seconds(0) },

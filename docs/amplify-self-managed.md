@@ -1,8 +1,8 @@
 # AWS Amplify self-managed web hosting
 
-The native `@aws-amplify/hosting` adapter builds the pinned Next.js 16.3.8 app into a Node 24 streaming Lambda artifact. A separate long-running Eve worker handles agent execution and PostgreSQL Workflow storage. `npm run synth:amplify` creates a reviewable CDK/CloudFormation assembly without contacting AWS. This is a locally tested deployment recipe; AWS deployment, DNS, managed secrets, registered-user chat and a credentialed production-model turn still need hosted acceptance.
+The `@aws-blocks/hosting` Next.js adapter builds the pinned Next.js 16.5.3 app into a Node 24 streaming Lambda artifact. A separate long-running Eve worker handles agent execution and PostgreSQL Workflow storage. `npm run synth:amplify` creates a reviewable CDK/CloudFormation assembly without contacting AWS. AWS deployment, DNS, managed secrets, registered-user chat, and a credentialed production-model turn still need hosted acceptance.
 
-This uses Amplify's newer [self-managed hosting](https://docs.amplify.aws/nextjs/deploy-and-host/self-hosting/frameworks/), rather than the older managed SSR service with its Next.js version/streaming gate. Dependencies are pinned to hosting 1.0.1, OpenNext 4.1.6 and CDK library 2.271.0. The hosting adapter warns that OpenNext 4.1.6 is outside its explicitly validated patch range; the current app-specific adapter build and runtime contracts are tested locally, but they are not the complete upstream adapter certification suite. Do not enable `HOSTING_LENIENT_PATCHES`, silently downgrade Next, or claim upstream certification from app tests.
+This uses [Amplify self-managed hosting](https://docs.amplify.aws/nextjs/deploy-and-host/self-hosting/frameworks/). The lockfile pins AWS Blocks Hosting `0.0.0-canary.rc-1-0.7eace11.1795044679`, OpenNext `4.3.1`, and CDK `2.279.0`. OpenNext `4.3.1` is outside the adapter's upstream verification range. The repository checks the application build, streaming behavior, and synthesized stack with the exact pins. Keep `HOSTING_LENIENT_PATCHES` unset so the build fails if an upstream patch no longer applies.
 
 ## Prepare the separate worker
 

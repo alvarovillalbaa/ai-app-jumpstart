@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { App } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { CachePolicy } from "aws-cdk-lib/aws-cloudfront";
-import type { DeployManifest } from "@aws-amplify/hosting";
+import type { DeployManifest } from "@aws-blocks/hosting/constructs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
