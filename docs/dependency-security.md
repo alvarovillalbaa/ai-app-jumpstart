@@ -15,16 +15,20 @@ The proposed AWS CDK pin bundles `brace-expansion@5.1.4`, outside the ranges
 tracked by the existing exception. The historical exception applies only to
 the exact earlier AWS CDK and bundled dependency pair.
 
-The OpenNext adapter is pinned to 4.3.1, which declares compatibility with
-Next.js 16.5.2 and later in the 16.x line. The first Amplify build used OpenNext
-4.1.6 and failed to bundle Next.js image optimization. Recheck the hosted
-Amplify build on the updated lockfile.
+The OpenNext adapter is pinned to 4.3.1. The Amplify build passed with this
+adapter after the earlier 4.1.6 build failed to bundle Next.js image
+optimization. The new dependency graph requires its own CI run.
 
-The published PostgreSQL Workflow 5.9.0 package adds migrations `0023`
-through `0038`. The existing account export and inventory tests rejected its
-schema, and the workflow container test failed. Keep the existing schema
-checks in place. Review the upstream migration and the account lifecycle
-contracts before merging or applying any migrations.
+PostgreSQL Workflow stays at 5.0.0-beta.45. This exact World declares spec
+version 7, which Eve 0.54.5 accepts. The earlier 5.9.0 candidate declared spec
+version 11 and added migrations `0023` through `0038`, so it failed startup and
+the account inspection and export fixtures. Three root overrides now use the
+patched root Zod 4 for the existing Workflow packages. These overrides cross
+the packages' `~4.5.4` ranges within Zod 4 and require the account and Workflow
+container checks. This candidate keeps the existing account guards and has no
+new Workflow migrations. The lockfile audit still reports seven high findings,
+all in the Amplify dependency chain, along with ten moderate and three low
+findings.
 
 ## Historical bundled exception
 
