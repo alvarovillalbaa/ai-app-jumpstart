@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { chmod, lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, unlink } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import { StringDecoder } from "node:string_decoder";
 import { homedir } from "node:os";
@@ -7,6 +7,8 @@ import { dirname, isAbsolute, join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { authSettings } from "../lib/auth/settings";
+import { readBoundedRegularFileDetails } from "../lib/security/read-bounded-file.mjs";
+import { osCredentialStore, type CliCredentialStore } from "./cli-credential-store";
 
 const savedSession = z.object({
   version: z.literal(1),
@@ -37,6 +39,7 @@ export type CliAuthDependencies = {
   createClient?: (url: string, key: string) => AuthClient;
   promptCredentials?: () => Promise<{ email: string; password: string }>;
   configRoot?: string;
+  credentialStore?: CliCredentialStore;
   now?: () => number;
 };
 
@@ -85,82 +88,85 @@ function sessionDirectory(env: Record<string, string | undefined>, dependencyRoo
   return join(root, "ai-app-jumpstart", "auth");
 }
 
-function sessionFile(apiOrigin: string, authOrigin: string, directory: string): string {
-  const profile = createHash("sha256").update(`${apiOrigin}\n${authOrigin}`).digest("hex");
-  return join(directory, `${profile}.json`);
-}
-
-async function secureDirectory(directory: string): Promise<void> {
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  const info = await lstat(directory);
-  if (info.isSymbolicLink() || !info.isDirectory()) throw new Error("The CLI session directory is not a private directory.");
-  if (process.platform !== "win32") {
-    if (typeof process.getuid === "function" && info.uid !== process.getuid()) throw new Error("The CLI session directory must belong to the current user.");
-    await chmod(directory, 0o700);
-    const secured = await lstat(directory);
-    if ((secured.mode & 0o077) !== 0) throw new Error("The CLI session directory must be accessible only to the current user.");
-  }
-}
-
-async function ensurePrivateDirectory(directory: string): Promise<void> {
-  await secureDirectory(dirname(directory));
-  await secureDirectory(directory);
-}
-
-async function readSession(file: string, apiOrigin: string, authOrigin: string): Promise<SavedSession | null> {
-  await ensurePrivateDirectory(dirname(file));
-  let info;
-  try { info = await lstat(file); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
-  if (info.isSymbolicLink() || !info.isFile() || info.size > 65_536) throw new Error("The saved CLI session file is invalid; run auth logout and sign in again.");
-  if (process.platform !== "win32") {
-    if (typeof process.getuid === "function" && info.uid !== process.getuid()) throw new Error("The saved CLI session must belong to the current user.");
-    if ((info.mode & 0o077) !== 0) throw new Error("The saved CLI session has unsafe permissions; run auth logout and sign in again.");
-  }
-  let value: unknown;
-  try { value = JSON.parse(await readFile(file, "utf8")); }
-  catch { throw new Error("The saved CLI session is unreadable; run auth logout and sign in again."); }
-  const checked = savedSession.safeParse(value);
+function parseSession(value: string, apiOrigin: string, authOrigin: string): SavedSession {
+  let decoded: unknown;
+  try { decoded = JSON.parse(value); }
+  catch { throw new Error("The saved CLI session is unreadable. Remove the credential store entry and sign in again."); }
+  const checked = savedSession.safeParse(decoded);
   if (!checked.success || checked.data.apiOrigin !== apiOrigin || checked.data.authOrigin !== authOrigin) {
-    throw new Error("The saved CLI session is invalid for this deployment; run auth logout and sign in again.");
+    throw new Error("The saved CLI session is invalid for this deployment. Remove the credential store entry and sign in again.");
   }
   return checked.data;
 }
 
-async function writeSession(file: string, value: SavedSession): Promise<void> {
-  const directory = dirname(file);
-  await ensurePrivateDirectory(directory);
-  try {
-    const existing = await lstat(file);
-    if (existing.isSymbolicLink() || !existing.isFile()) throw new Error("The saved CLI session path is unsafe.");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
-
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
-  const handle = await open(temporary, "wx", 0o600);
-  try {
-    await handle.writeFile(`${JSON.stringify(value)}\n`, "utf8");
-    await handle.sync();
-  } finally { await handle.close(); }
-  try {
-    if (process.platform !== "win32") await chmod(temporary, 0o600);
-    await rename(temporary, file);
-    if (process.platform !== "win32") await chmod(file, 0o600);
-  } finally { await rm(temporary, { force: true }); }
+function invalidLegacySession(): Error {
+  return new Error("The old CLI session file or its directory has an invalid path or permissions. Review it before signing in again.");
 }
 
-async function removeSession(file: string): Promise<boolean> {
+async function inspectLegacyFile(file: string) {
+  const uid = process.getuid?.();
+  const paths = [dirname(dirname(file)), dirname(file), file];
   try {
-    const info = await lstat(file);
-    if (info.isSymbolicLink() || !info.isFile()) throw new Error("The saved CLI session path is unsafe.");
-    if (process.platform !== "win32" && (info.mode & 0o077) !== 0) throw new Error("The saved CLI session has unsafe permissions; remove it manually after review.");
-    await rm(file);
-    return true;
+    for (const path of paths) {
+      const info = await lstat(path, { bigint: true });
+      if (process.platform !== "win32" && ((info.mode & 0o077n) !== 0n || (uid !== undefined && info.uid !== BigInt(uid)))) {
+        throw invalidLegacySession();
+      }
+      if (path === file) {
+        if (!info.isFile() || info.size > 65_536n) throw invalidLegacySession();
+        return info;
+      }
+      if (!info.isDirectory()) throw invalidLegacySession();
+    }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
+  return null;
+}
+
+async function removeLegacyFile(file: string, expected: NonNullable<Awaited<ReturnType<typeof inspectLegacyFile>>>): Promise<void> {
+  const actual = await inspectLegacyFile(file);
+  if (!actual) return;
+  if (actual.dev !== expected.dev || actual.ino !== expected.ino ||
+      actual.mtimeNs !== expected.mtimeNs || actual.ctimeNs !== expected.ctimeNs || actual.size !== expected.size) {
+    throw new Error("The old CLI session file changed. Close other CLI sessions and retry.");
+  }
+  try {
+    await unlink(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw new Error("The old CLI session file could not be removed. Check its permissions and retry.");
+    }
+  }
+}
+
+function sessionsFor(env: Record<string, string | undefined>, dependencies: CliAuthDependencies, apiOrigin: string, authOrigin: string) {
+  const store = dependencies.credentialStore ?? osCredentialStore;
+  const profile = createHash("sha256").update(`${apiOrigin}\n${authOrigin}`).digest("hex");
+  const legacyFile = join(sessionDirectory(env, dependencies.configRoot), `${profile}.json`);
+  const save = (value: SavedSession) => store.set(profile, JSON.stringify(value));
+
+  return {
+    async read() {
+      const stored = await store.get(profile);
+      if (stored !== null) return parseSession(stored, apiOrigin, authOrigin);
+      const old = await inspectLegacyFile(legacyFile);
+      if (!old) return null;
+      const { bytes, mode } = await readBoundedRegularFileDetails(legacyFile, { maxBytes: 65_536 });
+      if (process.platform !== "win32" && (mode & 0o077) !== 0) throw invalidLegacySession();
+      const value = parseSession(bytes.toString("utf8"), apiOrigin, authOrigin);
+      await save(value);
+      await removeLegacyFile(legacyFile, old);
+      return value;
+    },
+    save,
+    async clear() {
+      const old = await inspectLegacyFile(legacyFile);
+      if (old) await removeLegacyFile(legacyFile, old);
+      await store.remove(profile);
+    },
+  };
 }
 
 function sessionValue(session: AuthSession, apiOrigin: string, authOrigin: string, now: number): SavedSession {
@@ -211,7 +217,7 @@ export async function runCliAuth(args: string[], env: Record<string, string | un
   dependencies: CliAuthDependencies = {}): Promise<unknown> {
   const [action, ...extra] = args;
   if (!action || action === "help") return {
-    auth: "npm run app -- auth <login | status | logout> (Supabase user session; login stores a private per-deployment refresh session)",
+    auth: "npm run app -- auth <login | status | logout> (Supabase user session in the OS credential store)",
   };
   if (extra.length || !["login", "status", "logout"].includes(action)) throw new Error("Use auth login, auth status, or auth logout.");
 
@@ -221,14 +227,13 @@ export async function runCliAuth(args: string[], env: Record<string, string | un
   if (action === "logout" && configuredToken) {
     throw new Error("APP_API_TOKEN is environment-provided and cannot be revoked by auth logout. Unset it to sign out of the saved Supabase session.");
   }
-  const directory = sessionDirectory(env, dependencies.configRoot);
   const settings = authConfiguration(env);
-  const file = sessionFile(apiOrigin, settings.url, directory);
+  const sessions = sessionsFor(env, dependencies, apiOrigin, settings.url);
   const now = dependencies.now ?? Date.now;
   const makeClient = dependencies.createClient ?? defaultClient;
 
   if (action === "status") {
-    const current = await readSession(file, apiOrigin, settings.url);
+    const current = await sessions.read();
     if (!current) return { status: "signed-out", apiOrigin };
     const expired = current.expiresAt <= Math.floor(now() / 1000);
     return { status: expired ? "expired" : "authenticated", source: "saved-session", expiresAt: current.expiresAt, apiOrigin };
@@ -236,7 +241,7 @@ export async function runCliAuth(args: string[], env: Record<string, string | un
 
   if (action === "login") {
     if (configuredToken) throw new Error("APP_API_TOKEN takes precedence. Unset it before creating a saved Supabase session.");
-    if (await readSession(file, apiOrigin, settings.url)) throw new Error("A saved session already exists for this deployment. Run auth logout before switching accounts.");
+    if (await sessions.read()) throw new Error("A saved session already exists for this deployment. Run auth logout before switching accounts.");
     const input = await (dependencies.promptCredentials ?? promptCredentials)();
     const email = z.string().email().safeParse(input.email.trim());
     if (!email.success || !input.password) throw new Error("Provide a valid email and password in the interactive prompts.");
@@ -246,12 +251,18 @@ export async function runCliAuth(args: string[], env: Record<string, string | un
       const { data, error } = await client.auth.signInWithPassword({ email: email.data, password });
       if (error || !data.session) throw new Error("Supabase sign-in failed. Check the account and Auth project settings.");
       const current = sessionValue(data.session, apiOrigin, settings.url, now());
-      await writeSession(file, current);
+      try {
+        await sessions.save(current);
+      } catch (storageError) {
+        try { await client.auth.signOut({ scope: "local" }); }
+        catch { /* Retain the actionable credential-store error. */ }
+        throw storageError;
+      }
       return { status: "authenticated", source: "saved-session", expiresAt: current.expiresAt, apiOrigin };
     } finally { password = ""; input.password = ""; }
   }
 
-  const current = await readSession(file, apiOrigin, settings.url);
+  const current = await sessions.read();
   if (!current) return { status: "signed-out", apiOrigin };
   const client = makeClient(settings.url, settings.publishableKey);
   let remoteRevoked = false;
@@ -262,7 +273,7 @@ export async function runCliAuth(args: string[], env: Record<string, string | un
       remoteRevoked = !error;
     }
   } catch { remoteRevoked = false; }
-  await removeSession(file);
+  await sessions.clear();
   return { status: "signed-out", savedSessionRemoved: true, remoteRevoked, apiOrigin };
 }
 
@@ -274,9 +285,8 @@ export async function cliAccessToken(env: Record<string, string | undefined> = p
   let settings;
   try { settings = authConfiguration(env); }
   catch { return null; }
-  const directory = sessionDirectory(env, dependencies.configRoot);
-  const file = sessionFile(apiOrigin, settings.url, directory);
-  const current = await readSession(file, apiOrigin, settings.url);
+  const sessions = sessionsFor(env, dependencies, apiOrigin, settings.url);
+  const current = await sessions.read();
   if (!current) return null;
   if (current.expiresAt > Math.floor((dependencies.now ?? Date.now)() / 1000) + 60) return current.accessToken;
 
@@ -284,6 +294,6 @@ export async function cliAccessToken(env: Record<string, string | undefined> = p
   const { data, error } = await client.auth.refreshSession({ refresh_token: current.refreshToken });
   if (error || !data.session) throw new Error("The saved Supabase session expired or was revoked. Run npm run app -- auth login.");
   const refreshed = sessionValue(data.session, apiOrigin, settings.url, (dependencies.now ?? Date.now)());
-  await writeSession(file, refreshed);
+  await sessions.save(refreshed);
   return refreshed.accessToken;
 }

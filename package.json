@@ -227,5 +227,8 @@
     },
     "undici@7.29.0": "7.30.0",
     "undici@8.9.0": "8.10.2"
+  },
+  "optionalDependencies": {
+    "@napi-rs/keyring": "2.1.3"
   }
 }
