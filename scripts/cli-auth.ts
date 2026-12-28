@@ -109,11 +109,11 @@ async function inspectLegacyFile(file: string) {
   try {
     for (const path of paths) {
       const info = await lstat(path, { bigint: true });
-      if (process.platform !== "win32" && ((info.mode & 0o077n) !== 0n || (uid !== undefined && info.uid !== BigInt(uid)))) {
+      if (process.platform !== "win32" && ((Number(info.mode) & 0o077) !== 0 || (uid !== undefined && info.uid !== BigInt(uid)))) {
         throw invalidLegacySession();
       }
       if (path === file) {
-        if (!info.isFile() || info.size > 65_536n) throw invalidLegacySession();
+        if (!info.isFile() || info.size > BigInt(65_536)) throw invalidLegacySession();
         return info;
       }
       if (!info.isDirectory()) throw invalidLegacySession();
