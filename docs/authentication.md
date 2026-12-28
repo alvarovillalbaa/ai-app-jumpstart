@@ -44,7 +44,11 @@ The server derives ownership from the configured identity-provider origin and ve
 
 Browser session events clear the old account's records and draft form by remounting that screen on account changes. A late token lookup cannot issue an API request for a newly selected account. Sign-out revokes the current session, clears the browser session and refreshes server navigation. API and MCP require explicit bearer credentials; they do not authorize using ambient cookies.
 
-CLI and MCP can use a current Supabase access token or an administrator-issued API key. Supabase access tokens expire; those clients currently require the caller to supply a refreshed token. Do not put a database key or Supabase service credential into `APP_API_TOKEN`.
+CLI commands accept a current Supabase access token or an administrator-issued API key. `npm run app -- auth login` signs in an existing Supabase user and stores that deployment's access and refresh tokens in macOS Keychain, Windows Credential Manager, or Linux Secret Service. The CLI refreshes access tokens before expiry. Both the application origin and Auth origin scope the stored session.
+
+`auth status` reports the credential source and expiry. `auth logout` removes the saved entry and reports whether Supabase revoked the remote refresh session. Existing access tokens stay valid until their expiry. Unset `APP_API_TOKEN` before using `auth logout`. The environment override takes precedence and stays in the environment. Use a user access token or application API key for that override.
+
+On the first use of a valid session from an earlier CLI build, the CLI copies it into the OS store and removes the old file only after the store confirms the write. Linux requires a running Secret Service provider. On a headless host or where the OS rejects a credential, use `APP_API_TOKEN` supplied by a secret manager.
 
 Upload quarantine uses separate `uploads:read`, `uploads:write` and `uploads:download` API-key scopes. Generate a metadata key with `uploads-read`, a write key with `uploads-write`, or an owner download key with `uploads-download`; `uploads-full` combines all three. Existing `all-read` and `all-write` modes do not gain byte access; `all-full` includes download. Registered Supabase users receive all three upload scopes. The upload API stores bytes privately; opt-in scan-on-read permits an owner attachment only after a fresh clean private-socket or authenticated HTTPS verdict, while durable managed release and Eve attachment remain unimplemented; see [uploads](uploads.md).
 
