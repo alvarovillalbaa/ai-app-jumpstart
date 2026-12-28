@@ -36,7 +36,7 @@
     "just-bash": "^3.4.2",
     "lucide-react": "^1.16.0",
     "motion": "^13.4.4",
-    "nanoid": "^5.1.11",
+    "nanoid": "^5.1.16",
     "next": "^16.3.6",
     "radix-ui": "^1.4.3",
     "react": "^19.2.6",
