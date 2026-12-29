@@ -16,7 +16,7 @@ const configVolume = `jumpstart-public-config-${suffix}`;
 const directory = await mkdtemp(join(tmpdir(), "jumpstart-public-ingress-"));
 const composeDirectory = join(directory,"compose");
 const rootCert = join(directory, "root.crt");
-const caddyImage = "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d";
+const caddyImage = "caddy@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7";
 const nodeImage = "node@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6";
 function compose(args) {
   let executable = "docker",prefix = ["compose"];
