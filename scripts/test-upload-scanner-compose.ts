@@ -114,7 +114,7 @@ volumes:
     await writeFile(join(directory,"clock.txt"),String(freshTime),{ mode: 0o644 });
     await docker("volume","create",fixtureVolume);
     await docker("create","--name",initializer,"--user","0:0","--mount",`source=${fixtureVolume},target=/fixtures`,
-      "node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6",
+      "node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
       "node","-e","for(const n of ['cert.pem','key.pem','Caddyfile','gateway-clock.mjs','clock.txt'])require('fs').chownSync('/fixtures/'+n,1000,1000)");
     for (const name of ["cert.pem","key.pem","Caddyfile","gateway-clock.mjs","clock.txt"]) await docker("cp",join(directory,name),`${initializer}:/fixtures/${name}`);
     await docker("start","--attach",initializer);
