@@ -4,6 +4,22 @@
 > **Project family:** [Agent Infrastructure](https://github.com/alvarovillalbaa#agent-infrastructure) · **Area:** App starters
 <!-- project-family:end -->
 
+**Start with one app identity. Use the same records from the browser, REST, CLI and MCP.**
+
+[![Identity preview mapping an app name and slug to six project files](docs/launch/preview.png)](docs/launch/index.html)
+
+[Interactive demo](docs/launch/index.html) · [Watch the 30-second walkthrough](docs/launch/demo.mp4) · [Five walkthroughs](docs/launch/use-cases.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE)
+
+**Try it offline.** Download the demo with GitHub’s **Download raw file** button and open the HTML file in a browser. No sign-in, API key or network connection is needed. Change the project name and inspect the six template files it can affect. The preview checks the inputs locally. The real initializer also checks the files in your checkout.
+
+**Initialize and install in one command.** Run this only from a new copy of the template with Node 24.15.0 or a later 24.x release. Replace the sample name first. This edits project identity and resets the marked template delivery history. For a dry run, omit `--apply && npm ci`. Follow [Start locally](#start-locally) to configure access and start the app.
+
+```sh
+npm run init:template -- --name "Acme Assistant" --apply && npm ci
+```
+
+---
+
 A Next.js 16 / React 19 application with integrated Eve and a portable application-data layer. **Node 24.15.0 or newer 24.x** is required; `.nvmrc` selects the tested version and npm rejects unsupported Node versions. The root app is canonical; `my-agent/` is a preserved legacy scaffold.
 
 The public GitHub template is enabled. This local-first foundation documents self-hosted, containerized, serverless and managed-provider paths. Reference records work through the browser, REST, CLI and MCP, with optional Supabase accounts. Workspace screens share responsive, keyboard-accessible navigation and system/light/dark themes. [Account preferences](docs/account-preferences.md) synchronize theme and optional sound settings across all four data providers while keeping a separate signed-out device choice; optional chat links appear only when account chat is enabled. Opt-in [account chat](docs/account-chat.md) uses a signed creation broker, durable ownership and runtime budget admission; it is disabled by default. Enabled chat requires an attributed cost basis checked against its reservation. [Delivery status](docs/DELIVERY.md) records remaining release requirements, including current provider-price review and operational reconciliation.

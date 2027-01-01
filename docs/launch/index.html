@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI App Jumpstart | Interactive guide</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#5045cc;--paper:#f2f1fa;--ink:#22213c;--hair:color-mix(in srgb,var(--ink) 15%,transparent);--soft:color-mix(in srgb,var(--accent) 10%,white)}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,93%);margin:auto;padding:28px 0}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:26px;border-bottom:1px solid var(--hair);padding-bottom:17px}
+header b{font-size:23px;letter-spacing:-.7px}header b::before{content:"";vertical-align:0;display:inline-block;width:17px;height:17px;transform:rotate(15deg);background:var(--accent);margin-right:11px;border-radius:4px}
+small,.key{font:600 12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+.key{color:var(--accent)}
+h1,h2,p{margin:0 0 12px}
+h1{font-size:clamp(34px,4vw,48px);line-height:1.04;letter-spacing:-.05em}
+h2{font-size:26px;letter-spacing:-.04em}
+.layout{display:grid;grid-template-columns:37% 1fr;gap:22px;align-items:stretch;margin-top:24px}
+section{min-width:0;background:#fff;border:1px solid var(--hair);border-radius:18px;padding:26px}
+input,button{font:inherit;color:inherit;background:white;border:1px solid var(--hair);border-radius:9px;padding:10px 14px}
+input{display:block;width:100%;margin:5px 0 14px}
+label{display:block;font-weight:600;font-size:14px}
+label input{font-size:16px;font-weight:400}
+button{font-size:14px;font-weight:650;cursor:pointer}
+button:hover:enabled{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+button[aria-pressed=true],.solid{background:var(--accent);color:white;border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #1971ff;outline-offset:3px}
+code,.mono{font:15px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.hint{font-size:14px}
+
+.panel{background:#1d1b32;color:#f5f4ff}
+.panel small{color:#b4adff}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:14px 0}
+th,td{text-align:left;padding:13px 0;border-top:1px solid #494867;overflow-wrap:anywhere}
+th{width:42%;font:14px ui-monospace,monospace;color:#c7c2ef;padding-right:6px}
+td{font:15px ui-monospace,monospace;color:#99efd6}
+#notice{background:var(--soft);border-radius:8px;padding:12px;margin:17px 0}
+#notice[data-error=true]{background:#ffdfcd;color:#722616}
+#command{display:block;color:white;line-height:1.55;margin-top:8px}
+.controls{margin:21px 0}
+.controls button{margin:0 6px 6px 0}
+
+@media(max-width:820px){
+.layout{grid-template-columns:1fr}
+section{padding:18px}main{padding-top:15px}header{margin-bottom:20px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><b>AI App Jumpstart</b><small>Template initializer · offline preview</small><button id="reset">Reset</button></header>
+
+<h1>One name, six files.</h1>
+<p>Choose an app name and inspect the proposed values before running the initializer on a fresh template.</p>
+<div class="layout">
+<section>
+<p class="key">01 &nbsp; / &nbsp; Identity</p>
+<label>Display name<input id="name" maxlength="80" autocomplete="off"></label>
+<label>Optional slug<input id="slug" placeholder="Derive from name" autocomplete="off" maxlength="63"></label>
+<div class="controls"><button id="sample">Try Café Atlas</button><button id="bad">Try invalid slug</button><button id="derive">Use automatic slug</button></div>
+<p id="notice" class="hint" role="status"></p>
+</section>
+<section class="panel" aria-live="polite">
+<small>02 &nbsp; / &nbsp; Proposed values</small>
+<table aria-label="Files affected in a fresh template">
+<tr><th>package.json</th><td id="pkg"></td></tr>
+<tr><th>package-lock.json</th><td id="lock"></td></tr>
+<tr><th>app.config.ts</th><td id="config"></td></tr>
+<tr><th>supabase/config.toml</th><td id="supabase"></td></tr>
+<tr><th>README.md</th><td id="title"></td></tr>
+<tr><th>docs/DELIVERY.md</th><td id="delivery"></td></tr>
+</table>
+<small>03 &nbsp; / &nbsp; Preview in a POSIX shell</small>
+<code id="command"></code>
+</section>
+</div>
+<p class="hint" style="margin-top:16px">This page mirrors the initializer’s input checks. It cannot inspect your checkout or write files. The actual command checks file contents.</p>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+
+function quote(value) {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
+function refresh() {
+  const name = el('name').value;
+  const custom = el('slug').value;
+  const slug = custom || name.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  const error = !name || name !== name.trim() || name.length > 80 || /[\u0000-\u001f\u007f]/u.test(name)
+    ? 'Use a nonempty name up to 80 characters without surrounding spaces or control characters.'
+    : slug.length > 63 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+      ? 'Use 1–63 lowercase letters or digits separated by single hyphens. Supply a slug if the name gives none.'
+      : '';
+  el('notice').dataset.error = String(Boolean(error));
+  el('notice').textContent = error || (custom ? 'Custom slug accepted. ' : 'Slug derived from the display name. ') + 'The command only previews changes.';
+  const proposed = {
+    pkg: slug,
+    lock: slug + ' · root and package entry',
+    config: name + ' · ' + slug,
+    supabase: slug,
+    title: '# ' + name,
+    delivery: 'New project log if template marker exists'
+  };
+  for (const [id,value] of Object.entries(proposed)) el(id).textContent = error ? '—' : value;
+  el('command').textContent = error ? 'Correct the input to preview changes.'
+    : 'npm run init:template -- --name ' + quote(name) + (custom ? ' --slug ' + quote(slug) : '');
+}
+function fill(name,slug) {
+  el('name').value = name;
+  el('slug').value = slug;
+  refresh();
+}
+el('name').oninput = el('slug').oninput = refresh;
+el('sample').onclick = () => fill('Café Atlas','');
+el('bad').onclick = () => fill(el('name').value,'Atlas--team');
+el('derive').onclick = () => fill(el('name').value,'');
+el('reset').onclick = () => fill('Acme Assistant','');
+el('reset').click();
+</script>
+</body>
+</html>
